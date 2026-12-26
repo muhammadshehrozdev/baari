@@ -16,7 +16,13 @@ async function localDatabase() {
   const dbPath = `${root}.data/mongodb`;
   mkdirSync(dbPath, { recursive: true });
   console.log('Starting the local database (the first time it downloads MongoDB, which takes a few minutes)');
-  database = await MongoMemoryServer.create({ instance: { dbPath, storageEngine: 'wiredTiger' } });
+  try {
+    database = await MongoMemoryServer.create({ instance: { dbPath, storageEngine: 'wiredTiger' } });
+  } catch (error) {
+    console.error(`\nThe local database did not start: ${error.message}`);
+    console.error('You can use your own MongoDB instead: copy .env.example to .env and set MONGODB_URI.');
+    process.exit(1);
+  }
   return database.getUri('baari');
 }
 
@@ -36,5 +42,5 @@ process.on('SIGINT', () => stop());
 process.on('SIGTERM', () => stop());
 
 const MONGODB_URI = process.env.MONGODB_URI || await localDatabase();
-run(['--watch', 'src/index.js'], `${root}server`, { MONGODB_URI });
-run([`${root}node_modules/vite/bin/vite.js`], `${root}client`);
+run(['--watch', 'src/index.js', '--api-only'], `${root}server`, { MONGODB_URI });
+run([`${root}node_modules/vite/bin/vite.js`], `${root}client`, { API_URL: `http://127.0.0.1:${process.env.PORT || 4000}` });

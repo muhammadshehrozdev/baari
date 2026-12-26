@@ -3,7 +3,8 @@ import { readEnv } from './config/env.js';
 import { siteRoutes } from './site.js';
 
 const env = readEnv();
-const site = siteRoutes();
+// While developing, Vite serves the website.
+const site = process.argv.includes('--api-only') ? null : siteRoutes();
 
 createApp({ ...env, site }).listen(env.port, '127.0.0.1', () => {
   console.log(`Baari ${site ? 'with website' : 'API'}: http://127.0.0.1:${env.port}`);
