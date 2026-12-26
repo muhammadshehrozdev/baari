@@ -2,6 +2,10 @@
 
 **Run a monthly committee in the open, with a draw every member can check.**
 
+**Try it: [baari-indol.vercel.app](https://baari-indol.vercel.app)** (press "Try it as an organizer", no account needed)
+
+[![CI](https://github.com/muhammadshehrozdev/baari/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammadshehrozdev/baari/actions/workflows/ci.yml)
+
 ![The front page of Baari. A round plate shows eight members as petals: three have had their turn, the fourth receives Rs 80,000 this month.](docs/front-page.png)
 
 A committee (also called a BC, a kameti or a ROSCA) is how millions of people save together. Ten friends each pay
@@ -22,7 +26,7 @@ open: whose turn it is, who has paid, and how the order was drawn. It never touc
 | The organizer draws the names alone, and the others have to believe it | Every member takes part in the draw and can check the result on their own phone |
 | "I paid you last week." "No, you did not." | The member reports a payment, with a photo of the receipt if they like. The organizer confirms it or sends it back with a reason |
 | Only the organizer knows who is late | Everyone sees the same table of every month |
-| Strangers join through a friend of a friend | The organizer approves each person and sees how reliably they paid in earlier committees |
+| Strangers join through a friend of a friend | The organizer approves each person and sees how reliably they paid in earlier committees on Baari |
 | The pot was handed over, but nobody else saw it | The organizer records the handover, and the receiver confirms it |
 
 ## Features
@@ -246,14 +250,15 @@ docs/       Pictures for this page
 | Risk | What protects against it |
 | --- | --- |
 | Stolen passwords | Hashed with scrypt and a separate salt for each. At login, a wrong email and a wrong password get the same answer |
-| Password guessing | Limits per account and per address, counted in the database |
+| Password guessing | At most 10 wrong tries per account and address in 15 minutes, counted before the password is checked, so many guesses at the same moment do not slip through |
 | Stolen sessions | Random tokens in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie. The database keeps only their SHA-256 fingerprint. Changing the password logs out every other device |
 | Reading other people's committees | Every request checks membership. To anyone else a committee looks as if it does not exist |
 | Seeing too much inside a committee | Numbers stay hidden until the draw is open. Only the payer and the organizer can open a receipt |
 | Requests from other websites | Changes are accepted only from the site's own address |
 | Database injection | All input is checked with Zod, and query operators in user input are switched off in Mongoose |
 | Script injection | React escapes all text, and a strict Content Security Policy blocks foreign scripts |
-| Harmful uploads | Photos up to 4 MB are opened and written again as a new JPEG, which also removes the location stored in phone photos |
+| Look-alike names | Invisible characters and marks that reorder letters are removed |
+| Harmful uploads | Only JPEG, PNG and WebP up to 4 MB. They are opened and written again as a new JPEG, which also removes the location stored in phone photos |
 
 Baari never asks for a CNIC, a phone number or bank details. Error messages never contain settings or internals.
 
@@ -274,6 +279,7 @@ Found a security problem? Please open an issue without the details, and I will c
 - The organizer decides whether a payment arrived. A member who disagrees can point to the history, but there is no
   judge in the app
 - Whoever runs the server has to be trusted with the secret of the draw, as explained [above](#the-fair-draw)
+- The record of earlier payments is only as honest as the organizers who confirmed them
 - There is no "forgot password" email yet, and accounts cannot be deleted from the website yet
 - Reminders are WhatsApp messages the organizer sends; the app sends none by itself
 - Payments are monthly, everyone pays the same amount and has one seat, and turns cannot be swapped after the draw
