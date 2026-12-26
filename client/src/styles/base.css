@@ -1,0 +1,90 @@
+/* Colours of blue pottery from Multan: cobalt and turquoise on white glaze.
+   Marigold is kept for one thing only: whose turn it is and what needs doing now. */
+:root {
+  color-scheme: light;
+  --glaze: #f2f7f9;
+  --surface: #ffffff;
+  --ink: #10233f;
+  --muted: #4d6179;
+  --line: #d3dfe7;
+  --cobalt: #1b4c9c;
+  --cobalt-strong: #143a7a;
+  --on-cobalt: #ffffff;
+  --link: #1b4c9c;
+  --turquoise: #1fa3ae;
+  --turquoise-soft: #dcf1f2;
+  --marigold: #f3b21b;
+  --marigold-soft: #fff3d1;
+  --marigold-line: #e6bf57;
+  --on-marigold: #3a2900;
+  --good: #17704a;
+  --good-soft: #def3e8;
+  --bad: #ab2b22;
+  --bad-soft: #fbe6e3;
+  --petal-empty: #ffffff;
+  --petal-taken: #a9c9e8;
+  --radius: 12px;
+  --display: 'Reem Kufi Variable', 'Trebuchet MS', sans-serif;
+  --body: 'Onest Variable', system-ui, sans-serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --glaze: #0b1626;
+  --surface: #122138;
+  --ink: #e9f1f8;
+  --muted: #a3b7cb;
+  --line: #2a3f5b;
+  --cobalt: #2f68c4;
+  --cobalt-strong: #2558ab;
+  --on-cobalt: #ffffff;
+  --link: #8dbbff;
+  --turquoise: #3bb9c3;
+  --turquoise-soft: #12363f;
+  --marigold: #f3b21b;
+  --marigold-soft: #33290f;
+  --marigold-line: #7d6320;
+  --on-marigold: #2c1f00;
+  --good: #72d6a4;
+  --good-soft: #11352a;
+  --bad: #ff9d93;
+  --bad-soft: #401e1f;
+  --petal-empty: #182a45;
+  --petal-taken: #37669d;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--glaze);
+  color: var(--ink);
+  font: 400 1rem/1.55 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; word-spacing: 0.1em; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 1.4rem + 1.8vw, 2.5rem); }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.08rem; }
+p { text-wrap: pretty; max-width: 68ch; }
+em { font-style: normal; color: var(--muted); font-weight: 400; }
+a { color: var(--link); text-underline-offset: 3px; }
+img, svg { display: block; max-width: 100%; }
+fieldset { border: 0; min-width: 0; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--turquoise); outline-offset: 2px; border-radius: 6px; }
+main:focus { outline: none; }
+
+.muted { color: var(--muted); }
+.lead { font-size: 1.12rem; color: var(--muted); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skip-link { position: absolute; left: 12px; top: -60px; background: var(--surface); padding: 10px 14px; z-index: 10; }
+.skip-link:focus { top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}
