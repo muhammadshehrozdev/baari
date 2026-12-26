@@ -10,7 +10,7 @@
       "root": "server",
       "framework": "express",
       "entrypoint": "src/app.js",
-      "functions": { "src/app.js": { "maxDuration": 15 } }
+      "functions": { "src/app.js": { "maxDuration": 15, "regions": ["bom1"] } }
     }
   },
   "rewrites": [
