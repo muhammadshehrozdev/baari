@@ -3,7 +3,7 @@ import { setTimeout } from 'node:timers/promises';
 import { DRAW_VERSION, drawOrder, sealOf } from '../../../shared/draw.js';
 import { MAX_COMMITTEES_PER_ORGANIZER, MAX_OPEN_REQUESTS, NUMBER_WAIT_MS } from '../domain/limits.js';
 import { dateInPakistan, dueDateOf } from '../domain/schedule.js';
-import { todosFor } from '../domain/todo.js';
+import { byImportance, todosFor } from '../domain/todo.js';
 import { approvedMembers, committeeView, roleOf } from '../domain/view.js';
 import { AppError, check } from '../lib/errors.js';
 import { anyOf } from '../lib/query.js';
@@ -105,13 +105,13 @@ export async function listCommittees(user) {
       waiting.push({ id: String(committee._id), name: committee.name, organizer: names.get(String(committee.organizer)) });
     }
   }
-  return { committees: views, waiting, todos: views.flatMap((view) => todosFor(view)) };
+  return { committees: views, waiting, todos: views.flatMap((view) => todosFor(view)).sort(byImportance) };
 }
 
 export async function createCommittee(user, { name, amount, seats, startDate, joining }) {
   check(startDate >= dateInPakistan(), 'START_DATE_PASSED');
   const running = await Committee.countDocuments({ organizer: user._id });
-  check(running < MAX_COMMITTEES_PER_ORGANIZER, 'TOO_MANY_TRIES');
+  check(running < MAX_COMMITTEES_PER_ORGANIZER, 'TOO_MANY_COMMITTEES');
   const committee = await Committee.create({
     name,
     amount,

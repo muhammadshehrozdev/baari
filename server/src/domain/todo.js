@@ -40,6 +40,14 @@ function memberTodos(view) {
   return todos;
 }
 
+// What other people are waiting for comes first, inviting more people last.
+const ORDER = [
+  'confirm_received', 'pay_again', 'pay', 'give_number', 'draw', 'hand_over', 'check_payments', 'seal',
+  'review_requests', 'invite',
+];
+export const byImportance = (a, b) => (
+  Number(b.overdue ?? false) - Number(a.overdue ?? false) || ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+
 export function todosFor(view, now = new Date()) {
   return [
     ...(view.role.member ? memberTodos(view) : []),

@@ -1,4 +1,4 @@
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryServer } from 'mongodb-memory-server-core';
 
 // One temporary MongoDB for the whole test run. Each test file uses its own database inside it.
 export default async function setup({ provide }) {

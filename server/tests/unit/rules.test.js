@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readEnv } from '../../src/config/env.js';
 import { addMonths, dateInPakistan, dueDateOf, isDate } from '../../src/domain/schedule.js';
-import { todosFor } from '../../src/domain/todo.js';
+import { byImportance, todosFor } from '../../src/domain/todo.js';
 import { hashPassword, passwordMatches } from '../../src/lib/password.js';
 
 describe('due dates', () => {
@@ -43,6 +43,13 @@ describe('to-dos', () => {
   it('ask to seal once the seats are full', () => {
     expect(types({ status: 'forming' })).toEqual(['seal']);
     expect(types({ status: 'forming', seats: 3 })).toEqual(['invite']);
+  });
+
+  it('put what is late first and inviting more people last', () => {
+    const todos = [{ type: 'invite' }, { type: 'check_payments' }, { type: 'pay' }, { type: 'pay', overdue: true }];
+    expect(todos.sort(byImportance)).toEqual([
+      { type: 'pay', overdue: true }, { type: 'pay' }, { type: 'check_payments' }, { type: 'invite' },
+    ]);
   });
 });
 

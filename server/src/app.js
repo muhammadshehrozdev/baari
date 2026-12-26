@@ -10,12 +10,13 @@ import { demoRoutes } from './routes/demo.js';
 import { inviteRoutes } from './routes/invites.js';
 import { paymentRoutes } from './routes/payments.js';
 
-export function createApp({ mongoUri, trustProxy = 0 }) {
+export function createApp({ mongoUri, trustProxy = 0, site = null }) {
   const app = express();
   app.set('trust proxy', trustProxy);
-  app.use(helmet());
+  app.disable('x-powered-by');
 
   const api = express.Router();
+  api.use(helmet());
   // Answers are personal, so no browser or proxy may keep a copy.
   api.use((_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
   api.use(sameOriginOnly);
@@ -31,7 +32,10 @@ export function createApp({ mongoUri, trustProxy = 0 }) {
   api.use('/committees', committeeRoutes);
   api.use('/payments', paymentRoutes);
 
+  api.use(notFound);
+
   app.use('/api', api);
+  if (site) app.use(site);
   app.use(notFound);
   app.use(errorHandler);
   return app;

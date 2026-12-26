@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { drawOrder, readDrawRecord, sealOf, sha256Hex, verifyDraw } from '../../../shared/draw.js';
 
 const committeeId = '65f000000000000000000001';
@@ -158,5 +163,43 @@ describe('readDrawRecord', () => {
   ])('refuses %s', async (_name, change) => {
     const text = typeof change === 'string' ? change : JSON.stringify(await makeRecord(change));
     expect(() => readDrawRecord(text)).toThrow('NOT_A_DRAW_RECORD');
+  });
+});
+
+describe('the command line checker', () => {
+  const script = fileURLToPath(new URL('../../../scripts/verify-draw.js', import.meta.url));
+
+  async function check(content) {
+    const folder = await mkdtemp(join(tmpdir(), 'baari-'));
+    const file = join(folder, 'record.json');
+    if (content !== undefined) await writeFile(file, content);
+    try {
+      return await new Promise((resolve) => {
+        execFile(process.execPath, [script, file], (error, stdout, stderr) => resolve({ code: error?.code ?? 0, stdout, stderr }));
+      });
+    } finally {
+      await rm(folder, { recursive: true });
+    }
+  }
+
+  it('accepts an honest record', async () => {
+    const { code, stdout } = await check(JSON.stringify(await makeRecord()));
+    expect(code).toBe(0);
+    expect(stdout).toContain('This draw checks out.');
+    expect(stdout).not.toContain('FAIL');
+  });
+
+  it('points at the part that was changed', async () => {
+    const record = await makeRecord();
+    record.order.reverse();
+    const { code, stdout } = await check(JSON.stringify(record));
+    expect(code).toBe(1);
+    expect(stdout).toMatch(/FAIL {2}The secret and the numbers give exactly this order/);
+    expect(stdout).toContain('This draw does not add up.');
+  });
+
+  it('explains a wrong or missing file', async () => {
+    expect(await check('hello')).toMatchObject({ code: 2, stderr: 'This is not a draw record from Baari.\n' });
+    expect((await check()).stderr).toContain('There is no file at');
   });
 });

@@ -110,7 +110,8 @@ async function officeCommittee(world) {
     ...finishRound(world, committee, 1, people),
     ...finishRound(world, committee, 2, people, [zain]),
     ...finishRound(world, committee, 3, people),
-    ...[ayesha, sana, nadia].map((user) => payment(world, committee, 4, user, thisMonth)),
+    payment(world, committee, 4, ayesha, { ...thisMonth, method: 'cash', recordedByOrganizer: true }),
+    ...[sana, nadia].map((user) => payment(world, committee, 4, user, thisMonth)),
     ...[usman, hira].map((user) => payment(world, committee, 4, user, {
       ...thisMonth, status: 'submitted', decidedAt: null, note: 'Sent this morning',
     })),
