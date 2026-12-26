@@ -311,7 +311,9 @@ You need a free [MongoDB Atlas](https://www.mongodb.com/atlas) account and a fre
    Everything else is already set in [`vercel.json`](vercel.json).
 4. **Check.** Open `/api/health` on your new address. It should answer `{"ok":true}`.
 
-In Vercel's settings, choose a function region close to your Atlas region. It makes every page faster.
+The API runs in Mumbai (`"regions": ["bom1"]` in `vercel.json`), so create the Atlas cluster in Mumbai as well, or change
+the region to the one nearest your cluster. With the two on different continents every page took more than three times as
+long.
 
 ## Built with
 
