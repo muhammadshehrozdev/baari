@@ -76,6 +76,19 @@ describe('accounts', () => {
     expect(statuses.filter((status) => status === 429)).toHaveLength(30);
   });
 
+  it('limits the guesses at one account even when each comes from another address', async () => {
+    const person = await newPerson(app, 'Farhan');
+    const guess = (i) => request(app).post('/api/auth/login').set('X-Forwarded-For', `10.7.0.${i}`)
+      .send({ email: person.email, password: `guess ${i}` });
+    const statuses = [];
+    for (let start = 0; start < 110; start += 22) {
+      const answers = await Promise.all(Array.from({ length: 22 }, (_, i) => guess(start + i)));
+      statuses.push(...answers.map((response) => response.status));
+    }
+    expect(statuses.filter((status) => status === 401)).toHaveLength(100);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(10);
+  });
+
   it('does not count correct logins as guesses', async () => {
     const person = await newPerson(app, 'Nadia');
     const login = () => request(app).post('/api/auth/login').send({ email: person.email, password: PASSWORD });

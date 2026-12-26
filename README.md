@@ -250,7 +250,7 @@ docs/       Pictures for this page
 | Risk | What protects against it |
 | --- | --- |
 | Stolen passwords | Hashed with scrypt and a separate salt for each. At login, a wrong email and a wrong password get the same answer |
-| Password guessing | At most 10 wrong tries per account and address in 15 minutes, counted before the password is checked, so many guesses at the same moment do not slip through |
+| Password guessing | In 15 minutes at most 10 wrong tries per account from one address, and 100 per account from all addresses together. They are counted before the password is checked, so many guesses at the same moment do not slip through |
 | Stolen sessions | Random tokens in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie. The database keeps only their SHA-256 fingerprint. Changing the password logs out every other device |
 | Reading other people's committees | Every request checks membership. To anyone else a committee looks as if it does not exist |
 | Seeing too much inside a committee | Numbers stay hidden until the draw is open. Only the payer and the organizer can open a receipt |

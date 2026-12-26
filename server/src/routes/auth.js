@@ -22,8 +22,9 @@ authRoutes.post('/register', limitTries('register', 60, 60 * MINUTE), async (req
 
 authRoutes.post('/login', async (req, res) => {
   const input = parse(schemas.login, req.body);
-  // Two limits: one stops guessing a single account, the other trying many accounts from one place.
-  const limits = [[`login:${input.email}:${req.ip}`, 10], [`login:${req.ip}`, 60]];
+  // Guesses at one account from one place, at many accounts from one place, and at one account from
+  // many places. The last is wide, because it also stops the owner while somebody else is guessing.
+  const limits = [[`login:${input.email}:${req.ip}`, 10], [`login:${req.ip}`, 60], [`login:${input.email}`, 100]];
   // Counted before the password is checked, or guesses that arrive together would all get through.
   const counts = await Promise.all(limits.map(([key]) => countTry(key, LOGIN_WINDOW)));
   check(counts.every((count, index) => count <= limits[index][1]), 'TOO_MANY_TRIES');
