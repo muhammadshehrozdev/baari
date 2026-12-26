@@ -138,10 +138,16 @@ describe('a photo of the receipt', () => {
     ['text named .jpg', Buffer.from('this is not a photo')],
     ['an SVG with a script', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')],
     ['an empty file', Buffer.alloc(0)],
+    ['a file that only begins like a photo', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200, 7)])],
   ])('refuses %s and stores nothing', async (_case, file) => {
     const response = await pay(bilal).attach('photo', file, 'slip.jpg');
     expect(errorOf(response)).toEqual([400, 'NOT_A_PHOTO']);
     expect(await paymentOf(bilal)).toBeUndefined();
+  });
+
+  it.each(['png', 'webp'])('accepts a %s file as well', async (format) => {
+    await pay(bilal).attach('photo', await sharp(photo).toFormat(format).toBuffer(), `slip.${format}`).expect(204);
+    expect((await sharp((await photoOf(bilal, bilal)).body).metadata()).format).toBe('jpeg');
   });
 
   it('refuses a file that is too big', async () => {

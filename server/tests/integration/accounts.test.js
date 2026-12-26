@@ -67,6 +67,31 @@ describe('accounts', () => {
     await guess(other.email, PASSWORD).expect(200);
   });
 
+  it('keeps the limit when many guesses arrive at the same moment', async () => {
+    const person = await newPerson(app, 'Hira');
+    const guesses = await Promise.all(Array.from({ length: 40 }, (_, i) => (
+      request(app).post('/api/auth/login').send({ email: person.email, password: `guess ${i}` }))));
+    const statuses = guesses.map((response) => response.status);
+    expect(statuses.filter((status) => status === 401)).toHaveLength(10);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(30);
+  });
+
+  it('does not count correct logins as guesses', async () => {
+    const person = await newPerson(app, 'Nadia');
+    const login = () => request(app).post('/api/auth/login').send({ email: person.email, password: PASSWORD });
+    for (let i = 0; i < 12; i += 1) await login().expect(200);
+  });
+
+  it('removes invisible characters that could make a name look like another', async () => {
+    const person = await newPerson(app, '\u202EAyesha\u200B Khan\u0007');
+    expect((await person.get('/api/auth/me')).body.user.name).toBe('Ayesha Khan');
+    const empty = await person.patch('/api/auth/me').send({ name: '\u200B\u200B\u200B' });
+    expect(errorOf(empty)).toEqual([400, 'INVALID_INPUT']);
+    // Letters that Urdu needs stay as they are.
+    await person.patch('/api/auth/me').send({ name: 'عائشہ خان' }).expect(200);
+    expect((await person.get('/api/auth/me')).body.user.name).toBe('عائشہ خان');
+  });
+
   it('changes the password and logs out every other device', async () => {
     const laptop = await newPerson(app, 'Zain');
     const phone = request.agent(app);

@@ -1,8 +1,9 @@
 import { Router } from 'express';
+import { check } from '../lib/errors.js';
 import { parse, schemas } from '../lib/validate.js';
 import { clearSession, sessionCookie, setSession } from '../middleware/cookie.js';
 import { requireUser } from '../middleware/guards.js';
-import { assertTriesLeft, countTry, limitTries } from '../middleware/rateLimit.js';
+import { countTry, limitTries, takeBackTry } from '../middleware/rateLimit.js';
 import { accountView, changePassword, login, register, updateAccount } from '../services/accounts.js';
 import { endAllSessions, endSession, startSession } from '../services/sessions.js';
 
@@ -23,17 +24,14 @@ authRoutes.post('/login', async (req, res) => {
   const input = parse(schemas.login, req.body);
   // Two limits: one stops guessing a single account, the other trying many accounts from one place.
   const limits = [[`login:${input.email}:${req.ip}`, 10], [`login:${req.ip}`, 60]];
-  for (const [key, limit] of limits) await assertTriesLeft(key, limit, LOGIN_WINDOW);
-  try {
-    const user = await login(input);
-    setSession(res, await startSession(user));
-    res.json({ user: accountView(user) });
-  } catch (error) {
-    if (error.code === 'WRONG_LOGIN') {
-      for (const [key] of limits) await countTry(key, LOGIN_WINDOW);
-    }
-    throw error;
-  }
+  // Counted before the password is checked, or guesses that arrive together would all get through.
+  const counts = await Promise.all(limits.map(([key]) => countTry(key, LOGIN_WINDOW)));
+  check(counts.every((count, index) => count <= limits[index][1]), 'TOO_MANY_TRIES');
+  const user = await login(input);
+  // The right password was not a guess.
+  await Promise.all(limits.map(([key]) => takeBackTry(key, LOGIN_WINDOW)));
+  setSession(res, await startSession(user));
+  res.json({ user: accountView(user) });
 });
 
 authRoutes.post('/logout', async (req, res) => {

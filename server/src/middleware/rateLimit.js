@@ -13,14 +13,12 @@ export async function countTry(key, windowMs) {
   return count;
 }
 
-export async function assertTriesLeft(key, limit, windowMs) {
-  const entry = await RateLimit.findById(windowId(key, windowMs)).lean();
-  if ((entry?.count ?? 0) >= limit) throw new AppError('TOO_MANY_TRIES');
-}
+export const takeBackTry = (key, windowMs) => RateLimit.updateOne({ _id: windowId(key, windowMs) }, { $inc: { count: -1 } });
 
-// Limits a route per visitor address, or per account once somebody is logged in.
+// Limits a route per visitor address, or per account once somebody is logged in. A new demo costs
+// nothing, so its people count as the address they come from.
 export const limitTries = (name, limit, windowMs) => async (req, _res, next) => {
-  const who = req.user ? `user:${req.user._id}` : `ip:${req.ip}`;
+  const who = req.user && !req.user.demoGroup ? `user:${req.user._id}` : `ip:${req.ip}`;
   if (await countTry(`${name}:${who}`, windowMs) > limit) throw new AppError('TOO_MANY_TRIES');
   next();
 };

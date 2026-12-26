@@ -84,6 +84,15 @@ describe('the demo', () => {
     }
   });
 
+  it('does not give a visitor new limits with every new demo', async () => {
+    const from = (person) => person.set('X-Forwarded-For', '10.9.9.9');
+    const first = from(await demo('member'));
+    const second = from(await demo('member'));
+    const url = `/api/committees/${(await first.get('/api/committees')).body.committees[0].id}`;
+    for (let i = 0; i < 60; i += 1) await first.post(`${url}/payments`);
+    expect(errorOf(await second.post(`${url}/payments`))).toEqual([429, 'TOO_MANY_TRIES']);
+  });
+
   it('cannot change a password and is limited per visitor', async () => {
     const visitor = await demo('member');
     const response = await visitor.post('/api/auth/password').send({ current: 'whatever', next: 'long enough' });

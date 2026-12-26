@@ -15,8 +15,11 @@ export function parseId(value) {
   return value;
 }
 
-const text = (max) => z.string().trim().max(max);
-const name = text(60).min(2);
+// Characters nobody can see: control codes, and marks that hide or reorder letters, which could make
+// one name look like another. The joiners that Urdu and emoji need are not in the list.
+const HIDDEN = /[\p{Cc}\u200B\u202A-\u202E\u2060-\u2069]/gu;
+const text = (max) => z.string().overwrite((value) => value.replace(/\s+/g, ' ').replace(HIDDEN, '').trim()).max(max);
+const name = text(60).min(2).regex(/[\p{L}\p{N}]/u);
 const password = z.string().min(8).max(128);
 const language = z.enum(['en', 'ur']);
 const date = z.string().refine(isDate);
