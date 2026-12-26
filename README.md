@@ -152,14 +152,15 @@ can an organizer who does not run the server. Mixing in a public source of rando
 
 ## Architecture
 
-One Node.js API, one React website and one database. Online they share a single address, so there is no cross-site access
+One Node.js API, one React website and one database. On Vercel the website and the API are two services of one project,
+named `client` and `server` in [`vercel.json`](vercel.json). They share a single address, so there is no cross-site access
 to configure.
 
 ```mermaid
 flowchart LR
-    B["Browser<br>React, TanStack Query"] -->|HTTPS, same address| V["Vercel"]
-    V -->|static files| W["Built website"]
-    V -->|/api| F["Express API<br>one serverless function"]
+    B["Browser<br>React, TanStack Query"] -->|HTTPS, same address| V["Vercel<br>one project"]
+    V -->|every other address| W["Service: client<br>built website"]
+    V -->|/api| F["Service: server<br>Express API"]
     F -->|Mongoose| D[("MongoDB Atlas")]
     B -.->|checks the draw| K["shared/draw.js"]
     F -.->|makes the draw| K
@@ -232,7 +233,6 @@ sentence for each code in both languages.
 ### Folders
 
 ```text
-api/        Entry point for Vercel
 client/     The website: pages, features, components, texts in two languages
 server/     The API and its tests
 shared/     The draw, used by the server, the browser and the command line
@@ -300,8 +300,9 @@ You need a free [MongoDB Atlas](https://www.mongodb.com/atlas) account and a fre
    database.
 2. **Address.** Press *Connect*, choose *Drivers* and copy the address. Put your password in it, and the name `baari`
    before the question mark: `mongodb+srv://user:password@cluster.mongodb.net/baari?...`
-3. **Website.** Fork this repository and import it in Vercel. Add the environment variable `MONGODB_URI` with that
-   address and press *Deploy*. Everything else is already set in [`vercel.json`](vercel.json).
+3. **Website.** Fork this repository and import it in Vercel, which finds the two services `client` and `server`. Leave
+   the root directory as it is, add the environment variable `MONGODB_URI` with that address and press *Deploy*.
+   Everything else is already set in [`vercel.json`](vercel.json).
 4. **Check.** Open `/api/health` on your new address. It should answer `{"ok":true}`.
 
 In Vercel's settings, choose a function region close to your Atlas region. It makes every page faster.

@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
+import express from 'express';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, inject } from 'vitest';
-import { createApp } from '../../src/app.js';
 import { addMonths, dateInPakistan } from '../../src/domain/schedule.js';
+import { setUpApp } from '../../src/setUpApp.js';
 
 export const PASSWORD = 'correct horse battery';
 export const today = dateInPakistan();
@@ -14,7 +15,7 @@ export const lastMonth = addMonths(today, -1);
 export function useApp() {
   const url = new URL(inject('mongoUri'));
   url.pathname = `/test-${randomBytes(6).toString('hex')}`;
-  const app = createApp({ mongoUri: url.href, trustProxy: 1 });
+  const app = setUpApp(express(), { mongoUri: url.href, trustProxy: 1 });
   beforeAll(async () => {
     await request(app).get('/api/health').expect(200);
     await Promise.all(Object.values(mongoose.models).map((model) => model.init()));

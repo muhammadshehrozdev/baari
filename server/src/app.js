@@ -1,42 +1,7 @@
-import cookieParser from 'cookie-parser';
+// The finished app for Vercel, which calls it itself, so nothing listens on a port here.
+// vercel.json names this file. Vercel's own tools also look for Express in src/app.js.
 import express from 'express';
-import helmet from 'helmet';
-import { connectDb } from './config/db.js';
-import { errorHandler, notFound } from './middleware/errorHandler.js';
-import { loadUser, sameOriginOnly } from './middleware/guards.js';
-import { authRoutes } from './routes/auth.js';
-import { committeeRoutes } from './routes/committees.js';
-import { demoRoutes } from './routes/demo.js';
-import { inviteRoutes } from './routes/invites.js';
-import { paymentRoutes } from './routes/payments.js';
+import { readEnv } from './config/env.js';
+import { setUpApp } from './setUpApp.js';
 
-export function createApp({ mongoUri, trustProxy = 0, site = null }) {
-  const app = express();
-  app.set('trust proxy', trustProxy);
-  app.disable('x-powered-by');
-
-  const api = express.Router();
-  api.use(helmet());
-  // Answers are personal, so no browser or proxy may keep a copy.
-  api.use((_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
-  api.use(sameOriginOnly);
-  api.use(express.json({ limit: '20kb' }));
-  api.use(cookieParser());
-  api.use(async (_req, _res, next) => { await connectDb(mongoUri); next(); });
-
-  api.get('/health', (_req, res) => res.json({ ok: true }));
-  api.use(loadUser);
-  api.use('/auth', authRoutes);
-  api.use('/demo', demoRoutes);
-  api.use('/invites', inviteRoutes);
-  api.use('/committees', committeeRoutes);
-  api.use('/payments', paymentRoutes);
-
-  api.use(notFound);
-
-  app.use('/api', api);
-  if (site) app.use(site);
-  app.use(notFound);
-  app.use(errorHandler);
-  return app;
-}
+export default setUpApp(express(), readEnv());
