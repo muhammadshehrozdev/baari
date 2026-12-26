@@ -1,0 +1,56 @@
+import { Router } from 'express';
+import { parse, schemas } from '../lib/validate.js';
+import { clearSession, sessionCookie, setSession } from '../middleware/cookie.js';
+import { requireUser } from '../middleware/guards.js';
+import { assertTriesLeft, countTry, limitTries } from '../middleware/rateLimit.js';
+import { accountView, changePassword, login, register, updateAccount } from '../services/accounts.js';
+import { endAllSessions, endSession, startSession } from '../services/sessions.js';
+
+const MINUTE = 60 * 1000;
+const LOGIN_WINDOW = 15 * MINUTE;
+export const authRoutes = Router();
+
+authRoutes.get('/me', (req, res) => res.json({ user: accountView(req.user) }));
+
+// Phone networks put many people behind one address, so this limit is generous.
+authRoutes.post('/register', limitTries('register', 60, 60 * MINUTE), async (req, res) => {
+  const user = await register(parse(schemas.register, req.body));
+  setSession(res, await startSession(user));
+  res.status(201).json({ user: accountView(user) });
+});
+
+authRoutes.post('/login', async (req, res) => {
+  const input = parse(schemas.login, req.body);
+  // Two limits: one stops guessing a single account, the other trying many accounts from one place.
+  const limits = [[`login:${input.email}:${req.ip}`, 10], [`login:${req.ip}`, 60]];
+  for (const [key, limit] of limits) await assertTriesLeft(key, limit, LOGIN_WINDOW);
+  try {
+    const user = await login(input);
+    setSession(res, await startSession(user));
+    res.json({ user: accountView(user) });
+  } catch (error) {
+    if (error.code === 'WRONG_LOGIN') {
+      for (const [key] of limits) await countTry(key, LOGIN_WINDOW);
+    }
+    throw error;
+  }
+});
+
+authRoutes.post('/logout', async (req, res) => {
+  await endSession(req.cookies[sessionCookie.name]);
+  clearSession(res);
+  res.status(204).end();
+});
+
+authRoutes.patch('/me', requireUser, async (req, res) => {
+  const user = await updateAccount(req.user, parse(schemas.account, req.body));
+  res.json({ user: accountView(user) });
+});
+
+authRoutes.post('/password', requireUser, limitTries('password', 10, LOGIN_WINDOW), async (req, res) => {
+  await changePassword(req.user, parse(schemas.password, req.body));
+  // Every other device is logged out.
+  await endAllSessions(req.user._id);
+  setSession(res, await startSession(req.user));
+  res.status(204).end();
+});
